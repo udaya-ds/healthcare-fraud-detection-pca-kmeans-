@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.Python
+venv/
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+
+# Environment
+.env
+
+# Raw source data — licensed course material, not redistributed.
+# See data/README.md for the schema and how to obtain your own copy.
+data/*.csv
+data/*.db
+!data/README.md
+
+# Derived output that's a near-verbatim slice of raw claim rows
+# (same licensing concern as the raw CSV above)
+outputs/results/flagged_patients_claim_detail.csv
