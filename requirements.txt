@@ -1,12 +1,21 @@
-# Minimum-version bounds (not exact pins) so pip resolves a current release
-# with a prebuilt wheel for whatever Python version you're running, rather
-# than falling back to a source build. Exact pins like `pandas==2.2.2` will
-# fail on newer Python versions (e.g. 3.14) that didn't exist when that
-# release shipped.
+# Core dependencies to run src/fraud_detection_pipeline.py
+# (Minimum-version bounds, not exact pins, so pip resolves a current release
+# with a prebuilt wheel for your Python version instead of a source build.)
 pandas>=2.3.3
 numpy>=2.1
 matplotlib>=3.9
 seaborn>=0.13
 scikit-learn>=1.5
-jupyter>=1.0
+
+# NOT required to run the pipeline or view the notebook (it's already
+# executed with outputs baked in — viewable on GitHub with no local install).
+# Only needed if you want to *regenerate* or interactively re-run the
+# notebook yourself. Installed separately because the full `jupyter`
+# metapackage ships deeply-nested extension files that can exceed Windows'
+# 260-character path limit, especially inside OneDrive-synced folders:
+#   pip install notebook ipykernel
+# If you hit a long-path error installing it, either enable Windows long
+# paths (see https://pip.pypa.io/warnings/enable-long-paths, requires admin
+# + restart) or just use VS Code's Python/Jupyter extensions instead, which
+# don't require this install at all.
 nbformat>=5.10

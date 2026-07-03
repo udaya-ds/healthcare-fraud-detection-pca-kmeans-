@@ -87,9 +87,12 @@ pip install -r requirements.txt
 python src/fraud_detection_pipeline.py
 ```
 
-Or open `notebooks/fraud_detection_analysis.ipynb` for the full narrative
-walkthrough with inline visuals (already executed — outputs are baked in,
-no need to re-run to view it on GitHub).
+The notebook `notebooks/fraud_detection_analysis.ipynb` is already executed
+with all outputs baked in — view it directly on GitHub, no local Jupyter
+install needed. If you want to regenerate or interactively re-run it
+yourself, see the note in `requirements.txt` about installing `notebook` /
+`ipykernel` separately (the full `jupyter` metapackage can hit a Windows
+long-path install error).
 
 ## Important caveat
 
