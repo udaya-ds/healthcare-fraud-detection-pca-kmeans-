@@ -111,7 +111,7 @@ def cluster_and_score(pivot, feature_cols):
     return pca_df, pca, km
 
 
-def plot_pca_clusters(pca_df, pca, save_name="09_category_kmeans_original_space.png"):
+def plot_pca_clusters(pca_df, pca, save_name="01_category_kmeans_original_space.png"):
     plt.figure(figsize=(7.5, 6.5))
     scatter = plt.scatter(pca_df["PC1"], pca_df["PC2"], c=pca_df["cluster"], cmap="tab10", s=10, alpha=0.6)
     plt.xlabel(f"PC1 ({pca.explained_variance_ratio_[0]:.1%} variance, for visualization only)")
@@ -126,7 +126,7 @@ def plot_pca_clusters(pca_df, pca, save_name="09_category_kmeans_original_space.
 # ---------------------------------------------------------------------------
 # STEP 7-8: Cluster interpretation via total $ paid by category
 # ---------------------------------------------------------------------------
-def cluster_category_totalpaid(merged, pca_df, save_name="10_cluster_category_totalpaid.png"):
+def cluster_category_totalpaid(merged, pca_df, save_name="02_cluster_category_totalpaid.png"):
     merged_c = merged.merge(pca_df[["person_id", "cluster_name"]], on="person_id", how="left")
     pivot_tp = merged_c.pivot_table(
         index="cluster_name", columns="category according to process mining",
@@ -149,7 +149,7 @@ def cluster_category_totalpaid(merged, pca_df, save_name="10_cluster_category_to
 # ---------------------------------------------------------------------------
 # STEP 9: Provider x cluster, relative total paid
 # ---------------------------------------------------------------------------
-def provider_cluster_relative(merged, pca_df, save_name="11_provider_cluster_relative_totalpaid.png"):
+def provider_cluster_relative(merged, pca_df, save_name="03_provider_cluster_relative_totalpaid.png"):
     merged_c = merged.merge(pca_df[["person_id", "cluster_name"]], on="person_id", how="left")
     pivot_pc = merged_c.pivot_table(
         index="provider_name", columns="cluster_name",
@@ -174,7 +174,7 @@ def provider_cluster_relative(merged, pca_df, save_name="11_provider_cluster_rel
 # STEP 10: Distance-category provider flagging
 # ---------------------------------------------------------------------------
 def provider_distance_flagging(merged, pca_df, cat2_threshold=10, cat3_threshold=3,
-                                save_name="12_provider_distance_category_pct.png"):
+                                save_name="04_provider_distance_category_pct.png"):
     primary_provider = (
         merged.groupby(["person_id", "provider_name"]).size().reset_index(name="n")
         .sort_values("n", ascending=False)

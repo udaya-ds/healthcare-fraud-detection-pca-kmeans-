@@ -82,11 +82,10 @@ merge that produces zero unmapped rows.
 Two categories of claim-level output are excluded from version control for
 the same licensing reason as the source files:
 
-- `outputs/results/flagged_patients_claim_detail.csv` (from the first
-  analysis) and any similar deep-dive exports from
-  `category_based_analysis.py`'s `deep_dive()` function — these are
-  near-verbatim slices of raw claim rows for a handful of specific
-  patients, not aggregated/derived data.
+- Any deep-dive export from `category_based_analysis.py`'s `deep_dive()`
+  function — these would be near-verbatim slices of raw claim rows for a
+  handful of specific patients, not aggregated/derived data. The function
+  deliberately doesn't auto-save this output for that reason.
 - Any full claim-level dataset that re-attaches PCA/cluster/distance
   columns to every original row (e.g. `merged_full_*.csv` variants used
   during interactive analysis) — still substantially a reproduction of the
