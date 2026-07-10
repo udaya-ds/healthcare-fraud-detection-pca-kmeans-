@@ -1,19 +1,20 @@
 # Data
 
-`OBGYN_practice_dataset.csv` is **not included in this repository**. It comes
-from a licensed Udemy course and is not redistributed here. This file
-documents the schema so the pipeline can be understood and reproduced by
-anyone with their own licensed copy of the data (or an equivalent dataset
-shaped the same way).
+`OBGYN_practice_dataset.csv` and `OBGYN_categories_v2.csv` are **not
+included in this repository**. Both come from a licensed Udemy course and
+are not redistributed here. This file documents their schemas so the
+pipelines can be understood and reproduced by anyone with their own
+licensed copy of the data (or an equivalent dataset shaped the same way).
 
 ## How to reproduce
 
-1. Obtain your own copy of the dataset (or a similarly-shaped OBGYN /
-   healthcare claims dataset — see schema below).
-2. Place it at `data/OBGYN_practice_dataset.csv`.
-3. Run the pipeline as described in the main [README](../README.md).
+1. Obtain your own copy of both files (or similarly-shaped equivalents —
+   see schemas below).
+2. Place them at `data/OBGYN_practice_dataset.csv` and
+   `data/OBGYN_categories_v2.csv`.
+3. Run the pipelines as described in the main [README](../README.md).
 
-## Schema
+## Schema — `OBGYN_practice_dataset.csv`
 
 One row = one billed procedure (a claim line).
 
@@ -60,11 +61,38 @@ One row = one billed procedure (a claim line).
 | Baptist Health & Medical Center | 14,278 |
 | Boudica Female Care | 5,710 |
 
+## Schema — `OBGYN_categories_v2.csv`
+
+Maps each `procedure_concept_id` to a process-mining category. Used by
+`src/category_based_analysis.py` to aggregate patient claims by clinical
+category instead of raw statistics.
+
+| Column | Type | Description |
+|---|---|---|
+| `procedure_concept_id` | int | Matches `procedure_concept_id` in the raw claims file |
+| `concept_name` | string | Procedure name (redundant with the raw file, kept for reference) |
+| `category according to process mining` | string | One of: `Consultation`, `Obstetrics`, `Delivery`, `Gynaecology` |
+
+**Coverage:** all 59 distinct `procedure_concept_id` values in the raw
+claims file have exactly one matching category — verified with a left-join
+merge that produces zero unmapped rows.
+
 ## A note on `outputs/`
 
-`outputs/results/flagged_patients_claim_detail.csv` is also excluded from
-version control, since it's a near-verbatim slice of raw claim rows for the
-~10 most deviant patients (same licensing concern as the source CSV). All
-other files in `outputs/` are aggregated or derived (cluster assignments,
-summary statistics, PCA coordinates) and don't reproduce the source data
-row-for-row, so they're safe to keep in the repo.
+Two categories of claim-level output are excluded from version control for
+the same licensing reason as the source files:
+
+- `outputs/results/flagged_patients_claim_detail.csv` (from the first
+  analysis) and any similar deep-dive exports from
+  `category_based_analysis.py`'s `deep_dive()` function — these are
+  near-verbatim slices of raw claim rows for a handful of specific
+  patients, not aggregated/derived data.
+- Any full claim-level dataset that re-attaches PCA/cluster/distance
+  columns to every original row (e.g. `merged_full_*.csv` variants used
+  during interactive analysis) — still substantially a reproduction of the
+  source data, just with extra columns appended.
+
+Everything else in `outputs/` — cluster assignments, pivot tables, summary
+statistics, PCA coordinates, provider-level percentages — is aggregated or
+derived and doesn't reproduce the source data row-for-row, so it's safe to
+keep in the repo.

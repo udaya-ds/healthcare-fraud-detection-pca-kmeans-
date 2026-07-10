@@ -29,3 +29,6 @@ data/*.db
 # Derived output that's a near-verbatim slice of raw claim rows
 # (same licensing concern as the raw CSV above)
 outputs/results/flagged_patients_claim_detail.csv
+outputs/results/merged_full_*.csv
+outputs/results/deep_dive_*.csv
+outputs/results/*claim_detail*.csv

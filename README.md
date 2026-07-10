@@ -9,6 +9,18 @@ extension healthcare providers — whose billing profile in an OBGYN
 outpatient claims dataset deviates from the norm, as a practical, explainable
 first pass for prioritizing manual fraud / utilization review.
 
+This repo contains **two complementary approaches**, both converging on the
+same flagged provider from independently constructed feature sets:
+
+1. **Statistical features approach** (`src/fraud_detection_pipeline.py`) —
+   10 generic billing statistics per patient (total paid, claim count,
+   payment variability, etc.), PCA → K-Means on the PCA output.
+2. **Category-based approach** (`src/category_based_analysis.py`) — claims
+   aggregated by clinical category (Consultation/Obstetrics/Delivery/
+   Gynaecology) via a process-mining mapping, K-Means fit directly on the
+   original scaled feature space (not PCA-reduced — see *Methodology notes*
+   below for why that choice matters).
+
 > Companion project: a supervised learning + SQL + deployment project on the
 > same dataset (predicting delivery mode) is in progress, targeting the
 > remaining requirements — SQL, cross-validated model training, production
@@ -29,12 +41,16 @@ providers / 59 distinct procedure types. Each row is one billed procedure:
 `person_id`, `procedure_date`, `procedure_concept_id`, `concept_name`,
 `amount`, `total_paid`, `provider_id`, `provider_name`.
 
-**The raw data file is not included in this repo** — it's sourced from a
-licensed course and isn't redistributed here. Full schema, summary
-statistics, and instructions for reproducing the pipeline with your own copy
-are documented in [`data/README.md`](data/README.md).
+`data/OBGYN_categories_v2.csv` — maps each `procedure_concept_id` to one of
+4 process-mining categories (Consultation / Obstetrics / Delivery /
+Gynaecology), used by the category-based approach.
 
-## Pipeline
+**Neither raw data file is included in this repo** — both are sourced from
+a licensed course and aren't redistributed here. Full schemas, summary
+statistics, and instructions for reproducing the pipelines with your own
+copies are documented in [`data/README.md`](data/README.md).
+
+## Approach 1: Statistical features (`fraud_detection_pipeline.py`)
 
 | Step | What happens |
 |---|---|
@@ -47,31 +63,74 @@ are documented in [`data/README.md`](data/README.md).
 | 7. Red-flag detection | Providers are compared on **concentration of outlier patients** (not just average cost) to surface statistically unusual providers |
 | 8. Deep dive | Full claim history is pulled for the most deviant patients under the flagged provider for manual case review |
 
-## Key results
+**Key results:** 2 PCs capture ~75% of variance. Silhouette analysis selects
+**3 clusters** (routine / moderate / high-cost care). **East Westfield
+Health Services** shows the highest average distance-from-centroid *and*
+the highest concentration of top-5% outlier patients among the 4 providers.
 
-- 2 principal components capture ~75% of the variance in the 10 billing
-  features.
-- Silhouette analysis selects **3 clusters**: routine, moderate, and
-  high-cost/complex care profiles.
-- **East Westfield Health Services** shows both the highest average
-  distance-from-centroid *and* the highest concentration of top-5% outlier
-  patients among the 4 providers — flagged for deep-dive review.
-- The 10 most deviant patients under the flagged provider are pulled out
-  with full claim-level detail in `outputs/results/flagged_patients_claim_detail.csv`.
+## Approach 2: Category-based (`category_based_analysis.py`)
+
+| Step | What happens |
+|---|---|
+| 1-2. Merge + pivot | Claims merged with the process-mining category mapping, pivoted to per-patient claim counts by category (4 features: Consultation, Obstetrics, Delivery, Gynaecology) |
+| 3. Scale | Standardized — even same-unit (count) features need this, since variance differs a lot across categories (Delivery is rare, Consultation near-universal) |
+| 4. K-Means | Fit **directly on the original scaled 4D space** (k=4) — not on PCA output. See *Methodology notes* below |
+| 5. PCA | Computed separately, purely for 2D visualization of the 4D clusters |
+| 6. Outlier metric | Distance to nearest centroid, computed in the original 4D scaled space via `kmeans.transform()` |
+| 7. Cluster naming | Named by total **dollars paid** per category: *Complex gyn*, *OB*, *Simple gyn*, *last minute deliveries* |
+| 8-9. Pivots | Cluster × category and provider × cluster total-paid pivots, with relative (%) visualizations |
+| 10. Distance bucketing | Patients bucketed into Category 1 (<1.5) / 2 (1.5–3) / 3 (≥3) by distance from centroid; providers flagged where Category 2 > 10% AND Category 3 > 3% of their patients |
+| 11. Deep dive | Top 3 most deviant patients at the flagged provider manually reviewed against full claim history |
+
+**Key results:** **East Westfield Health Services** is the only provider
+clearing both flagging thresholds (12.80% Category 2, 3.58% Category 3) —
+independently corroborating the same provider flagged in Approach 1. The
+deep-dive surfaced concrete billing irregularities: a labor-specific
+procedure billed on 18 consecutive days (often duplicated same-day), a
+patient with abnormally clustered follow-up visits, and a postpartum
+procedure billed with no delivery on record.
+
+## Methodology notes: clustering on PCA output vs. original scaled space
+
+Approach 2 originally clustered on the 2D PCA output (same design as
+Approach 1), then was deliberately redone clustering directly on the
+original 4D scaled space instead, to check whether the choice actually
+mattered. It does:
+
+| | PCA-space clustering | Original-space clustering |
+|---|---|---|
+| Cluster assignment agreement | — | **89.7%** (10.3% of patients assigned differently) |
+| Top-10 outlier overlap | — | **60%** (4 of 10 "worst" patients differ) |
+| Correlation between distance metrics | — | **0.853** |
+| Provider flagging at 10%/3% thresholds | No provider qualifies | East Westfield qualifies cleanly |
+
+**Takeaway:** clustering on PCA output discards the variance the 2
+components don't capture (~18% here) before clustering ever happens.
+Clustering on the original scaled space uses 100% of the feature variance,
+at the cost of losing the "cluster directly in the space you'll visualize"
+convenience. Neither is "wrong," but they're genuinely different pipeline
+designs that can change which patients/providers get flagged — worth
+stating explicitly rather than treating "PCA then cluster" as a
+default that doesn't need justifying.
 
 ## Repo structure
 
 ```
 ├── data/
 │   ├── OBGYN_practice_dataset.csv       # gitignored — see data/README.md
-│   └── README.md                        # schema + how to reproduce
+│   ├── OBGYN_categories_v2.csv          # gitignored — see data/README.md
+│   └── README.md                        # schemas + how to reproduce
 ├── notebooks/
-│   └── fraud_detection_analysis.ipynb   # narrative walkthrough, fully executed
+│   ├── fraud_detection_analysis.ipynb   # Approach 1, fully executed
+│   └── category_based_analysis.ipynb    # Approach 2, fully executed
 ├── src/
-│   └── fraud_detection_pipeline.py      # production-style script, same pipeline end-to-end
+│   ├── fraud_detection_pipeline.py      # Approach 1, end-to-end script
+│   ├── category_based_analysis.py       # Approach 2, end-to-end script
+│   ├── build_notebook.py                # generates the Approach 1 notebook
+│   └── build_category_notebook.py       # generates the Approach 2 notebook
 ├── outputs/
-│   ├── plots/                           # 7 saved charts
-│   └── results/                         # CSV outputs (clustered data, summaries, flagged cases)
+│   ├── plots/                           # saved charts, both approaches
+│   └── results/                         # CSV outputs (aggregated/derived only — see data/README.md)
 ├── requirements.txt
 ├── LICENSE
 ├── .gitignore
@@ -84,13 +143,16 @@ are documented in [`data/README.md`](data/README.md).
 git clone <your-repo-url>
 cd healthcare-fraud-detection-pca-kmeans
 pip install -r requirements.txt
-python src/fraud_detection_pipeline.py
+
+python src/fraud_detection_pipeline.py     # Approach 1
+python src/category_based_analysis.py      # Approach 2
 ```
 
-The notebook `notebooks/fraud_detection_analysis.ipynb` is already executed
-with all outputs baked in — view it directly on GitHub, no local Jupyter
-install needed. If you want to regenerate or interactively re-run it
-yourself, see the note in `requirements.txt` about installing `notebook` /
+Both notebooks (`notebooks/fraud_detection_analysis.ipynb` and
+`notebooks/category_based_analysis.ipynb`) are already executed with all
+outputs baked in — view them directly on GitHub, no local Jupyter install
+needed. If you want to regenerate or interactively re-run them yourself,
+see the note in `requirements.txt` about installing `notebook` /
 `ipykernel` separately (the full `jupyter` metapackage can hit a Windows
 long-path install error).
 
