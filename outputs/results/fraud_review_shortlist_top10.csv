@@ -1,0 +1,11 @@
+person_id,cluster_name,distance_from_centroid,distance_category
+19006,OB,14.13,Category 3 (>3)
+17213,Simple gyn,9.48,Category 3 (>3)
+19167,Simple gyn,7.34,Category 3 (>3)
+17395,OB,6.92,Category 3 (>3)
+18058,OB,6.76,Category 3 (>3)
+18049,OB,6.19,Category 3 (>3)
+17185,OB,6.12,Category 3 (>3)
+18165,OB,5.86,Category 3 (>3)
+17396,Simple gyn,5.74,Category 3 (>3)
+16949,OB,5.71,Category 3 (>3)

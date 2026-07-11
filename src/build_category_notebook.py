@@ -155,9 +155,9 @@ pca_df["cluster_name"] = pca_df["cluster"].map(CLUSTER_NAMES)
 pca_df["distance_from_centroid"] = distance
 
 def bucket(d):
-    if d < 1.5: return "Category 1"
-    elif d < 3: return "Category 2"
-    return "Category 3"
+    if d < 1.5: return "Category 1 (<1.5)"
+    elif d < 3: return "Category 2 (1.5-3)"
+    return "Category 3 (>3)"
 pca_df["distance_category"] = pca_df["distance_from_centroid"].apply(bucket)
 
 pca_df["distance_category"].value_counts()
@@ -235,7 +235,7 @@ plt.tight_layout(); plt.show()
 dist_ct
 """)
 
-code("""flagged = dist_ct[(dist_ct["Category 2"] > 10) & (dist_ct["Category 3"] > 3)]
+code("""flagged = dist_ct[(dist_ct["Category 2 (1.5-3)"] > 10) & (dist_ct["Category 3 (>3)"] > 3)]
 print("Flagged providers (Category 2 > 10% AND Category 3 > 3%):")
 flagged
 """)
@@ -244,6 +244,24 @@ md("""**East Westfield Health Services** is the only provider clearing both
 thresholds — 12.80% of its patients fall in Category 2 and 3.58% in
 Category 3, both above the specified bars. This is consistent with every
 other angle explored in this analysis.
+""")
+
+md("""## Step 10b — Fraud review shortlist
+
+The top 10 most deviant patients at the flagged provider, by distance from
+centroid. This is aggregated/derived data only (person_id, cluster,
+distance) — no claim-level detail — so it's safe to keep as a reproducible
+output, unlike the claim-level review that follows.
+""")
+
+code("""flagged_provider = flagged.index[0]
+shortlist = (
+    patient_provider[patient_provider["primary_provider"] == flagged_provider]
+    .sort_values("distance_from_centroid", ascending=False)
+    .head(10)[["person_id", "cluster_name", "distance_from_centroid", "distance_category"]]
+    .reset_index(drop=True)
+)
+shortlist
 """)
 
 md("""## Step 11 — Deep dive (discussion only)

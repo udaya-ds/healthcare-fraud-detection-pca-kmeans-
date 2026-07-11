@@ -102,10 +102,10 @@ def cluster_and_score(pivot, feature_cols):
 
     def bucket(d):
         if d < 1.5:
-            return "Category 1"
+            return "Category 1 (<1.5)"
         elif d < 3:
-            return "Category 2"
-        return "Category 3"
+            return "Category 2 (1.5-3)"
+        return "Category 3 (>3)"
     pca_df["distance_category"] = pca_df["distance_from_centroid"].apply(bucket)
 
     return pca_df, pca, km
@@ -187,7 +187,7 @@ def provider_distance_flagging(merged, pca_df, cat2_threshold=10, cat3_threshold
                       normalize="index") * 100
     ct = ct.round(2)
 
-    flagged = ct[(ct["Category 2"] > cat2_threshold) & (ct["Category 3"] > cat3_threshold)]
+    flagged = ct[(ct["Category 2 (1.5-3)"] > cat2_threshold) & (ct["Category 3 (>3)"] > cat3_threshold)]
 
     ct.plot(kind="bar", figsize=(9, 5.5), colormap="rocket")
     plt.ylabel("% of provider's patients")
@@ -202,6 +202,20 @@ def provider_distance_flagging(merged, pca_df, cat2_threshold=10, cat3_threshold
     plt.close()
 
     return patient_provider, ct, flagged
+
+
+# ---------------------------------------------------------------------------
+# STEP 10b: Fraud review shortlist (aggregated — safe to save, no claim detail)
+# ---------------------------------------------------------------------------
+def fraud_review_shortlist(patient_provider, flagged_provider, top_n=10):
+    """Top N most deviant patients at the flagged provider, by distance from
+    centroid. Contains only person_id, cluster, and distance info -- no
+    claim-level detail (dates, procedures, dollar amounts) -- so this is
+    safe to save/version-control, unlike deep_dive()'s output.
+    """
+    provider_patients = patient_provider[patient_provider["primary_provider"] == flagged_provider]
+    shortlist = provider_patients.sort_values("distance_from_centroid", ascending=False).head(top_n)
+    return shortlist[["person_id", "cluster_name", "distance_from_centroid", "distance_category"]].reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------
@@ -256,6 +270,11 @@ def main():
 
     if len(flagged) > 0:
         flagged_provider = flagged.index[0]
+        print(f"\nSTEP 10b: Top {10} fraud-review shortlist for flagged provider: {flagged_provider}")
+        shortlist = fraud_review_shortlist(patient_provider, flagged_provider, top_n=10)
+        print(shortlist)
+        shortlist.to_csv(os.path.join(RESULTS_DIR, "fraud_review_shortlist_top10.csv"), index=False)
+
         print(f"\nSTEP 11: Deep dive on flagged provider: {flagged_provider}")
         flagged_patients, detail = deep_dive(merged, pca_df, patient_provider, flagged_provider)
         print(flagged_patients[["person_id", "distance_from_centroid", "cluster_name"]])

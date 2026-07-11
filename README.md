@@ -49,13 +49,17 @@ copies are documented in [`data/README.md`](data/README.md).
 | 6. Outlier metric | Distance to nearest centroid, computed in the original 4D scaled space via `kmeans.transform()` |
 | 7. Cluster naming | Named by total **dollars paid** per category: *Complex gyn*, *OB*, *Simple gyn*, *last minute deliveries* |
 | 8-9. Pivots | Cluster × category and provider × cluster total-paid pivots, with relative (%) visualizations |
-| 10. Distance bucketing | Patients bucketed into Category 1 (<1.5) / 2 (1.5–3) / 3 (≥3) by distance from centroid; providers flagged where Category 2 > 10% AND Category 3 > 3% of their patients |
+| 10. Distance bucketing | Patients bucketed into Category 1 (<1.5) / Category 2 (1.5-3) / Category 3 (>3) by distance from centroid; providers flagged where Category 2 > 10% AND Category 3 > 3% of their patients |
+| 10b. Fraud review shortlist | Top 10 most deviant patients at the flagged provider, ranked by distance from centroid — aggregated data only (no claim detail), safe to keep as a reproducible output |
 | 11. Deep dive | Top 3 most deviant patients at the flagged provider manually reviewed against full claim history |
 
 ## Key results
 
 - **East Westfield Health Services** is the only provider clearing both
   flagging thresholds (12.80% Category 2, 3.58% Category 3).
+- The top 10 fraud-review shortlist (`outputs/results/fraud_review_shortlist_top10.csv`)
+  is topped by patient 19006 at distance 14.13 — more than 1.5x farther
+  from centroid than the next-closest patient.
 - The deep-dive surfaced concrete billing irregularities:
   - A labor-specific procedure ("Intrapartum monitoring") billed on 18
     consecutive days, often duplicated 2-7 times on the same day (27 extra
